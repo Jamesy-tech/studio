@@ -290,11 +290,26 @@
         const app = document.getElementById("app");
         const fadeMs = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fade")) || 700;
 
-        setTimeout(() => {
+        const enter = () => {
             loading.classList.add("hide");
             app.classList.add("show");
             setTimeout(() => loading.remove(), fadeMs + 50);
-        }, LOADING_MS);
+        };
+
+        if (S.loading === "space") {
+            loading.querySelector(".status").textContent = "Press space to continue";
+            const go = e => {
+                if (e.type === "keydown" && e.code !== "Space") return;
+                e.preventDefault();
+                document.removeEventListener("keydown", go);
+                loading.removeEventListener("click", go);
+                enter();
+            };
+            document.addEventListener("keydown", go);
+            loading.addEventListener("click", go); // fallback for touch devices with no spacebar
+        } else {
+            setTimeout(enter, LOADING_MS);
+        }
 
         const $ = (el, q) => el.querySelector(q);
         const dl = (b, n) => { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = n; a.click(); };
@@ -650,13 +665,13 @@
         ];
 
         function settingsPage() {
-            content.innerHTML = `<section class="page"><h1>Settings</h1><p>Make Jamesy Studio yours. Changes are saved on this device.</p><div class="tool" style="max-width:520px"><label>Theme<select id="th"><option value="dark">Dark</option><option value="light">Light</option></select></label><div><div class="note" style="margin-bottom:8px">Accent color</div><div class="row">${["#5ee6d0", "#7fd1ff", "#ffc24b", "#ff8a5b", "#ff7ba9", "#a58bff"].map(c => `<button class="swatch" data-c="${c}" style="background:${c};cursor:pointer" aria-label="${c}"></button>`).join("")}<input type="color" id="ac" style="padding:2px;height:48px;width:56px"></div></div><label>Loading screen<select id="ld"><option value="5000">Show for 5 seconds</option><option value="2000">Show for 2 seconds</option><option value="0">Skip it</option></select></label><button class="btn alt" id="rs">Reset settings</button><p class="note">Everything runs in your browser, so your files never leave your device.</p></div></section>`;
+            content.innerHTML = `<section class="page"><h1>Settings</h1><p>Make Jamesy Studio yours. Changes are saved on this device.</p><div class="tool" style="max-width:520px"><label>Theme<select id="th"><option value="dark">Dark</option><option value="light">Light</option></select></label><div><div class="note" style="margin-bottom:8px">Accent color</div><div class="row">${["#5ee6d0", "#7fd1ff", "#ffc24b", "#ff8a5b", "#ff7ba9", "#a58bff"].map(c => `<button class="swatch" data-c="${c}" style="background:${c};cursor:pointer" aria-label="${c}"></button>`).join("")}<input type="color" id="ac" style="padding:2px;height:48px;width:56px"></div></div><label>Loading screen<select id="ld"><option value="5000">Show for 5 seconds</option><option value="2000">Show for 2 seconds</option><option value="space">Wait for spacebar</option><option value="0">Skip it</option></select></label><button class="btn alt" id="rs">Reset settings</button><p class="note">Everything runs in your browser, so your files never leave your device.</p></div></section>`;
             const th = $(content, "#th"), ac = $(content, "#ac"), ld = $(content, "#ld");
             th.value = S.theme || "dark"; ac.value = S.accent || "#5ee6d0"; ld.value = S.loading ?? 5000;
             const set = (k, v) => { S[k] = v; saveS(); applyS(); };
             th.onchange = () => set("theme", th.value);
             ac.oninput = () => set("accent", ac.value);
-            ld.onchange = () => set("loading", +ld.value);
+            ld.onchange = () => set("loading", ld.value === "space" ? "space" : +ld.value);
             content.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { set("accent", b.dataset.c); ac.value = b.dataset.c; });
             $(content, "#rs").onclick = () => { Object.keys(S).forEach(k => delete S[k]); saveS(); applyS(); settingsPage(); };
         }
